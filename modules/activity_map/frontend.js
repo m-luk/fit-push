@@ -175,4 +175,29 @@
       await load();
     },
   });
+
+  // Guided tour section (the tutorial run has GPS, so it shows up on this map).
+  sdk.registerTour({
+    module: "activity_map",
+    title: "Map of all activities",
+    icon: "🗺️",
+    steps: [
+      { title: "All your routes on one map", target: "#am-map",
+        body: "Every activity with GPS is drawn here, so for now just the tutorial run. Hover a route for its name, date and distance; <b>click it</b> to open the activity. Big round markers show where activities start (a number means several start close together; click one to zoom in).",
+        next: "Next" },
+      { title: "Sports and tags", target: ".am-filters",
+        body: "Click a sport chip to show only that sport; tags work the same way. The colour square is the colour of that sport's routes.",
+        next: "Next" },
+      { title: "Date range", target: "#am-preset",
+        body: "Pick a preset (<i>Last 30 days</i>, <i>This year</i>, …) or <b>Custom…</b> and set <b>from</b> / <b>to</b>.",
+        next: "Next" },
+      { title: "Colour by", target: ".am-filters .seg",
+        body: "Click <b>Date</b> to colour routes from old (light) to recent (dark) and see where you trained lately; <b>Sport</b> gives each sport its own colour.",
+        done: () => !!document.querySelector('.am-filters [data-color="date"].active'),
+        auto: () => document.querySelector('.am-filters [data-color="date"]')?.click() },
+      { title: "Bookmark a view", target: ".am-filters",
+        body: "The filters are part of the page address, so you can bookmark a view such as “gravel rides this year”.",
+        next: "Next" },
+    ],
+  });
 })();

@@ -1,4 +1,4 @@
-# fit-push module SDK (version 1.4)
+# fit-push module SDK (version 1.5)
 
 Everything a module may use from the core. If you need something that is not here,
 do not reach into `app/` internals: propose an SDK addition as a separate core change
@@ -146,6 +146,7 @@ only `window.fitpush` plus the page globals `L` (Leaflet 1.9.4) and `Chart`
 |---|---|
 | `sdk.registerPage({module, id?, label, icon?, render(el, ctx)})` | adds a tab to the navigation bar (next to the logo) and the route `#/m/<id>` (`id` defaults to the module id) |
 | `sdk.registerActivityCard({module, title, order?, placement?, render(el, ctx)})` | adds a card on every activity page (below the data streams). Return `false` from `render` to hide it for that activity. `placement: "header"` *(1.2)* renders it instead as one compact line under the activity title and tags, labelled with `title` and without card chrome: keep that content to a single line (chips, a short text, a small button). |
+| `sdk.registerTour({module, title, icon?, page?, steps})` *(1.5)* | your part of the guided tour: a section the user can pick in the tour card's list or reach by clicking Next. `page` (default `#/m/<module>`) is opened when the section starts. A step is `{title, body, target, next?, done?, auto?, enter?, page?, center?}`: `target` is a CSS selector or a function returning an element, `body` HTML (escape data) or a function. With `next: "Next"` the user just reads and clicks; with `done()` (polled) the step waits until the user did the thing, and `auto()` does it for them on **Skip step**. `enter(t)` runs once when the step is shown, e.g. to create demo data. Functions get `t = {activityId, go(hash), api, click(sel)}`: `activityId` is the tutorial run, the only data you may assume (a section may be entered from the list without the others having run). Demo data you create must be removed with that run: mark it with the run's id and delete it in your `activity.deleted` handler (see **Gear**, **Adventures**). Errors in step functions are contained. |
 | `sdk.registerSearch({module, label, icon?, items()})` *(1.4)* | makes your records findable in the core's Ctrl+/ search. `items()` (may be `async`, called each time the search opens) returns `[{title, sub?, extra?, hash}]`: `title` is matched fuzzily and shown, `sub` is a short muted line, `extra` is more searchable text, `hash` is where Enter goes (e.g. `#/m/gear?item=3`). `label` is the group badge. Errors are contained. |
 
 `render` may be `async`. If it throws, the user sees an error box in your area and the

@@ -85,3 +85,7 @@ Reads activities, summaries, tags and thinned GPS tracks through `ctx.core`. Sto
 (key, JSON value; `tiles` holds the tile defaults per type), `m_adventures_dismissed`
 (proposal key = sorted activity ids) and `m_adventures_tiles` (adventure_id, its own
 tile keys).
+
+## Guided tour
+
+Its part of the guided tour (`sdk.registerTour`) creates a one-activity demo adventure, "Tutorial trip"; it disappears with the tutorial run because adventures left without activities are deleted.

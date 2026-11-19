@@ -198,9 +198,14 @@ Use the **ui-development** skill for any change under `app/static/`, and the
 - Async renders guard every `await` with the render token; dispose maps (and module
   cleanups) before replacing the page; no animated programmatic map moves.
 - `window.fitpush` is a public contract (docs/SDK.md): extend, don't break.
-- The **guided tour** (`TOUR` in app.js, simulated run from `app/tutorial.py`) points at real
+- The **guided tour** (`CORE_STEPS` in app.js, simulated run from `app/tutorial.py`) points at real
   controls by selector. Renaming or removing one of those ids/classes breaks a step:
   `ui_tour.py` (ui-verify) catches it. A new core feature worth showing gets a tour step.
+  The tour is split in **sections**: "Basics" (core) plus one per module that calls
+  `sdk.registerTour` (docs/SDK.md); the card has a list to jump between sections and Next
+  flows on through them. **Every module with a page ships its tour section** and a change to
+  its UI updates it. A section may assume only the tutorial run; demo data a module creates
+  is marked with the run's id and removed in its `activity.deleted` handler.
 - Tutorial data is marked by `device = "fit-push tutorial"` (clips keep it; segments keep
   their source activity); `DELETE /api/tutorial` removes exactly that. Never key it on tags.
 

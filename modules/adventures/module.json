@@ -1,7 +1,7 @@
 {
   "id": "adventures",
   "name": "Adventures",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "summary": "Group activities into adventures (traverses and multi-day trips) with totals, per-day stats and one map; proposes them automatically",
   "owner": { "github": "m-luk" },
   "maintainers": [],

@@ -172,8 +172,31 @@ def main() -> int:
                 page.press("#tag-input", "Enter")
                 title("Filter the list")
                 tour("next")
+                title("Search everything")
+                tour("next")
+                title("Settings")
+                tour("next")
                 title("Extras")
                 tour("next")
+                sec = page.locator("#tour-card [data-tour-sec]")
+                if args.core_only:
+                    assert sec.count() == 0, "section list without modules"
+                else:
+                    # Next flows into the first module section; the list jumps to another one.
+                    title("All your routes on one map")
+                    page.wait_for_function("location.hash.startsWith('#/m/activity_map')")
+                    page.screenshot(path=str(out / "t07_module_map.png"))
+                    sec.select_option(label="👟 Gear")
+                    title("Keep track of your gear")
+                    page.wait_for_function("location.hash.startsWith('#/m/gear')")
+                    page.wait_for_selector(".gr-item")  # the demo item exists
+                    page.screenshot(path=str(out / "t07_module_gear.png"))
+                    tour("skip")
+                    for _ in range(40):
+                        if page.evaluate("document.querySelector('#tour-title')?.textContent") == "Your turn":
+                            break
+                        tour("skip")
+                        page.wait_for_timeout(150)
                 title("Your turn")
                 tour("next")
                 title("Leave the tour?")
@@ -186,14 +209,20 @@ def main() -> int:
                 page.wait_for_function(
                     "() => document.querySelector('#segment-list').textContent.includes('No segments')"
                 )
+                if not args.core_only:  # module demo data went with the run
+                    gone = page.evaluate(
+                        "async () => (await (await fetch('/api/m/gear/items')).json()).length === 0"
+                        " && (await (await fetch('/api/m/adventures/adventures')).json()).length === 0"
+                    )
+                    assert gone, "module demo data left behind"
 
-            step("tags, finish, demo data removed", tags)
+            step("tags, module sections, demo data removed", tags)
 
             def skip_through() -> None:
                 page.click("#tour-btn")
                 title("Welcome")
                 tour("next")
-                for _ in range(40):
+                for _ in range(120):
                     if page.locator('#tour-card [data-tour="skip"]').count() == 0:
                         break
                     tour("skip")

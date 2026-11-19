@@ -311,3 +311,13 @@ def test_old_settings_are_migrated(make_client):
     s = again.get(f"{API}/settings").json()
     assert s["home_weeks"] == 15 and s["min_days"] == 3  # old default dropped, own choice kept
     assert s["area_radius_m"] == 20_000 and "traverse_max_m" not in s
+
+
+def test_tutorial_trip_is_removed_with_the_tutorial_run(make_client):
+    client = make_client(modules="adventures")
+    aid = client.post("/api/tutorial").json()["activity_id"]
+    body = {"name": "Tutorial trip", "type": "multiday", "activity_ids": [aid]}
+    assert client.post("/api/m/adventures/adventures", json=body).status_code == 201
+    assert len(client.get("/api/m/adventures/adventures").json()) == 1
+    client.delete("/api/tutorial")
+    assert client.get("/api/m/adventures/adventures").json() == []

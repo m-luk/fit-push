@@ -1,7 +1,7 @@
 {
   "id": "strava_import",
   "name": "Strava import",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "summary": "Import a Strava data export (zip): new activities plus titles, sport types, gear, commutes and notes for the ones you have",
   "owner": { "github": "m-luk" },
   "maintainers": [],

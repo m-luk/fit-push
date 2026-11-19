@@ -14,4 +14,13 @@
         <div class="sub">TODO replace: ${data.activities} activities</div></div></div>`;
     },
   });
+
+  // Your part of the guided tour (docs/SDK.md, registerTour): a few steps that point at your page.
+  sdk.registerTour({
+    module: "__ID__",
+    title: "__NAME__",
+    steps: [
+      { title: "__NAME__", target: ".page-head", body: "Say in a sentence what this page is for.", next: "Next" },
+    ],
+  });
 })();

@@ -148,6 +148,9 @@ def register(ctx: ModuleContext) -> None:
     def on_deleted(activity_id: int) -> None:
         ctx.db.execute(f"DELETE FROM {use_t} WHERE activity_id = ?", (activity_id,))
         ctx.db.execute(f"DELETE FROM {manual_t} WHERE activity_id = ?", (activity_id,))
+        # the guided tour's demo item goes with the tutorial run it was made for
+        for g in ctx.db.query(f"SELECT id FROM {items_t} WHERE notes = ?", (f"fit-push tutorial:{activity_id}",)):
+            delete_gear(g["id"])
 
     # ---- services for other modules (importers) --------------------------------------
     def svc_ensure(name: str, kind: str = "other", notes: str = "") -> int:

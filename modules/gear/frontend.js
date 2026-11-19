@@ -605,4 +605,52 @@
       draw();
     },
   });
+
+  // Guided tour section. A demo item ("Tutorial shoes") is put on the tutorial run; its notes carry
+  // a marker, and the backend deletes it together with the run (activity.deleted).
+  const inFocus = () => new URLSearchParams((location.hash.split("?")[1]) || "").has("item");
+  sdk.registerTour({
+    module: "gear",
+    title: "Gear",
+    icon: "👟",
+    steps: [
+      { title: "Keep track of your gear", target: ".page-head",
+        body: "Shoes, bikes, skis, boats: how far you have used each and when it is due for replacement. We added a demo item, <b>Tutorial shoes</b>, and put it on the tutorial run.",
+        next: "Next",
+        async enter(t) {
+          const mark = `fit-push tutorial:${t.activityId}`;
+          if ((await send("/items")).some((g) => g.notes === mark)) return;
+          const g = await send("/gear", "POST", { name: "Tutorial shoes", kind: "shoes", notes: mark, limit_m: 800000 });
+          await send(`/activity/${t.activityId}`, "PUT", { gear_ids: [g.id] });
+          t.go(`#/m/gear?t=${Date.now()}`); // draw the page again
+        } },
+      { title: "Add gear", target: "#gr-add",
+        body: "Click <b>Add gear</b> to create an item.",
+        done: () => !!document.querySelector(".gr-form"), auto: () => document.querySelector("#gr-add")?.click() },
+      { title: "The form", target: ".gr-form",
+        body: "Give it a <b>Name</b> and <b>Kind</b>. <b>Starting distance</b> is what it had before you tracked it, <b>Replace after</b> sets a distance limit, and under <b>Default for</b> you tick the sports (or a whole group such as <b>All cycling</b>) whose new activities should use it automatically.",
+        next: "Next" },
+      { title: "Usage at a glance", target: ".gr-item",
+        body: "Each item shows its distance, time, activities and last use. With a limit, a bar fills up towards replacement (here 800 km).",
+        next: "Next" },
+      { title: "Gear for older activities", target: () => document.querySelector("#gr-apply") || document.querySelector("#gr-nogear-btn"),
+        body: "<b>Apply defaults</b> (shown when it applies) gives default gear to activities that have none. <b>No gear</b> lists them so you can tick many and add an item at once. On an activity page, the <b>Gear</b> line under the title changes it for that one.",
+        next: "Next" },
+      { title: "Look closer", target: ".gr-name-link",
+        body: "Click the item's name to open its focused view.",
+        done: inFocus, auto: () => document.querySelector(".gr-name-link")?.click() },
+      { title: "Where you used it", target: "#gr-mapcard",
+        body: "Totals, then a map of every route that used this item (older in cooler colours; click a route to open its activity).",
+        next: "Next" },
+      { title: "Over time", target: "#gr-chartcard",
+        body: "The running total of distance and of vertical metres, stepping up at each activity.",
+        next: "Next" },
+      { title: "One year only", target: ".gr-yearbtn",
+        body: "Click a year in <b>By year</b> to limit all of this to that year; click it again to undo.",
+        next: "Next" },
+      { title: "Back to all gear", target: "[data-act=back]",
+        body: "Click <b>← All gear</b>. Worn-out items can be retired (history kept, no longer assigned) or deleted.",
+        done: () => !inFocus() && !!document.querySelector(".gr-item"), auto: () => document.querySelector("[data-act=back]")?.click() },
+    ],
+  });
 })();

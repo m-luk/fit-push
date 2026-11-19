@@ -82,3 +82,7 @@ Reads activities (sport, distance, moving time, start) and the sport catalogue t
 the SDK. Stores `m_gear_items` (the gear), `m_gear_defaults` (target, kind -> gear),
 `m_gear_use` (activity -> gear) and `m_gear_manual` (activities whose gear was chosen
 by hand).
+
+## Guided tour
+
+Its part of the guided tour (`sdk.registerTour`) creates a demo item, "Tutorial shoes", whose notes are `fit-push tutorial:<run id>`; the `activity.deleted` handler deletes it with the tutorial run.

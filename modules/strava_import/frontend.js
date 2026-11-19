@@ -111,4 +111,28 @@
           <a href="https://www.strava.com/activities/${encodeURIComponent(s.strava_id)}" target="_blank" rel="noopener noreferrer">Open on Strava</a></p>`;
     },
   });
+
+  // Guided tour section: pointers only (there is no demo export to import).
+  sdk.registerTour({
+    module: "strava_import",
+    title: "Strava import",
+    icon: "📦",
+    steps: [
+      { title: "Bring your Strava history over", target: ".page-head",
+        body: "This page reads the zip Strava sends when you request <b>Download your data</b> (Settings → My Account on strava.com). Nothing leaves your computer.",
+        next: "Next" },
+      { title: "Choose the export", target: ".si-file",
+        body: "Pick the zip in <b>Export zip</b>. Activities you do not have yet are imported; ones you already uploaded from your device are recognised and updated.",
+        next: "Next" },
+      { title: "What to bring over", target: ".si-opts",
+        body: "Untick what you do not want, for example <b>Titles</b> if you prefer your own names. Descriptions, notes, sport types, gear and the commute flag can be brought over too.",
+        next: "Next" },
+      { title: "Preview first", target: ".si-actions",
+        body: "<b>Preview</b> changes nothing and lists every change per activity. <b>Import</b> applies them. Running it again with a newer export is safe: nothing is imported twice.",
+        next: "Next" },
+      { title: "After the import", center: true,
+        body: "Imported activities get a <b>Strava</b> card on their page (description, private note, link back to Strava), and your bikes and shoes appear on the <b>Gear</b> page.",
+        next: "Next" },
+    ],
+  });
 })();

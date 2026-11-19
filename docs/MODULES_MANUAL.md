@@ -5,7 +5,7 @@ User manuals of all installed modules, collected from `modules/<id>/MANUAL.md`.
 
 ## All activities map
 
-*Module `activity_map` v1.1.0 · owner @m-luk*
+*Module `activity_map` v1.2.0 · owner @m-luk*
 
 
 ### What it does
@@ -48,7 +48,7 @@ long ago). Clicking a route opens that activity.
 
 ## Adventures
 
-*Module `adventures` v0.1.0 · owner @m-luk*
+*Module `adventures` v0.2.0 · owner @m-luk*
 
 
 ### What it does
@@ -145,7 +145,7 @@ left out unless you change that.
 
 ## Gear
 
-*Module `gear` v0.5.0 · owner @m-luk*
+*Module `gear` v0.6.0 · owner @m-luk*
 
 
 ### What it does
@@ -206,7 +206,7 @@ sports (e.g. All cycling), and every new activity of that sport gets it automati
 
 ## Strava import
 
-*Module `strava_import` v0.1.1 · owner @m-luk*
+*Module `strava_import` v0.2.0 · owner @m-luk*
 
 
 ### What it does

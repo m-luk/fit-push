@@ -10,6 +10,10 @@ How to update it: see "Changelog" in `AGENTS.md`.
 
 ### Added
 
+- **Guided tour**: every module with a page now has its own part of the tour (**Gear**,
+  **Adventures**, **All activities map**, **Strava import**), with a demo gear item and a demo
+  adventure made from the tutorial run. A list in the tour card jumps to any part; **Next**
+  carries on through them all. The tour also shows Search and Settings now.
 - **Search**: press Ctrl+/ (or the Search button) to open a search box in the middle of the
   screen that fuzzy-finds activities, segments, gear and adventures. Arrow keys and Enter
   open the result. Before you type, it lists the last 5 things you opened from it, then the

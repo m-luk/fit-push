@@ -1873,7 +1873,7 @@
   }
 
   const sdk = Object.freeze({
-    version: "1.0",
+    version: "1.5",
     /** A page with its own sidebar tab, routed at #/m/<id>. render(el, ctx) may be async. */
     registerPage(def) {
       const module = moduleOf(def), id = def.id || module;
@@ -1888,6 +1888,12 @@
         placement: def.placement === "header" ? "header" : "card",
       });
       moduleCards.sort((x, y) => x.order - y.order);
+    },
+    /** A module's part of the guided tour: {module, title, icon?, page?, steps: [{title, body, target, page?, next?, done?, auto?, enter?}]}. */
+    registerTour(def) {
+      if (!def || !Array.isArray(def.steps) || !def.steps.length) return;
+      const module = moduleOf(def);
+      modTours.push({ module, title: def.title || module, icon: def.icon || "", page: def.page || `#/m/${module}`, steps: def.steps });
     },
     /** Make a module's records findable in the Ctrl+/ search; items() returns [{title, sub?, extra?, hash}]. */
     registerSearch(def) {
@@ -2088,7 +2094,8 @@
   // control and waits until the user has done the thing (polled `done()`); "Skip step"
   // runs `auto()` so later steps still find what they need. Exit (or Esc inside the card)
   // leaves at any time and offers to remove the demo data (DELETE /api/tutorial).
-  const tour = { on: false, i: 0, id: null, timer: null, seen: null, doneAt: 0, ask: false, base: {} };
+  const tour = { on: false, i: 0, id: null, timer: null, seen: null, doneAt: 0, ask: false, base: {}, secs: [], steps: [], entered: -1 };
+  const modTours = []; // sections registered by modules (sdk.registerTour)
   const tourHash = (q = "") => `#/activity/${tour.id}${q}`;
   const onTourRun = () => state.current?.id === tour.id;
   const fullRun = () => onTourRun() && !state.current.window;
@@ -2096,7 +2103,7 @@
   const clickEl = (sel) => { const el = $(sel); if (el) el.click(); return !!el; };
   const go = (hash) => { if (location.hash !== hash) location.hash = hash; };
 
-  const TOUR = [
+  const CORE_STEPS = [
     { title: "Welcome to fit-push 👋", center: true,
       body: `This tour works on a <b>simulated 5-lap park run</b>, so your own activities are not touched.
         Each step asks you to try something and moves on once you have. <b>Skip step</b> does it for you,
@@ -2172,16 +2179,55 @@
       } },
     { title: "Filter the list", target: () => ($("#tag-filter")?.hidden ? $("#sport-filter") : $("#tag-filter")),
       body: "Show only one sport or one tag in the list here.", next: "Next" },
-    { title: "Extras", target: () => $('.topbar a[href="#/modules"]'),
-      body: () => `Optional features are <b>modules</b>${modulePages.size ? `, such as ${[...modulePages.values()].map((p) => `<b>${esc(p.icon)} ${esc(p.label)}</b>`).join(", ")} in the tabs` : ""}. The <b>Modules</b> button lists them with their manuals.`,
+    { title: "Search everything", target: () => $("#search-btn"),
+      body: "Press <b>Ctrl+/</b> (or click this button) to find activities, segments and whatever modules offer, such as gear and adventures. Type a few letters of any word; Enter opens the result.",
       next: "Next" },
-    { title: "Your turn", target: () => $(".topbar label.btn.primary"),
-      body: "That's the tour! Upload your own FIT, GPX or TCX files here, or drop them anywhere on the page. You can take the tour again with the <b>Tour</b> button.",
-      next: "Finish", finish: true },
+    { title: "Settings", target: () => $("#settings-btn"),
+      body: "<b>Settings</b> holds your max and resting heart rate and FTP (for zones and training load) and what the map on activity pages starts with. Units and the theme are the buttons beside it.",
+      next: "Next" },
+    { title: "Extras", target: () => $('.topbar a[href="#/modules"]'),
+      body: () => `Optional features are <b>modules</b>${modulePages.size ? `, such as ${[...modulePages.values()].map((p) => `<b>${esc(p.icon)} ${esc(p.label)}</b>`).join(", ")} in the tabs` : ""}. The <b>Modules</b> button lists them with their manuals.${modTours.length ? " The tour now visits each of them: click <b>Next</b>, or pick one in the list at the top of this card." : ""}`,
+      next: "Next" },
   ];
+  const END_STEP = { title: "Your turn", target: () => $(".topbar label.btn.primary"),
+    body: "That's the tour! Upload your own FIT, GPX or TCX files here, or drop them anywhere on the page. You can take the tour again with the <b>Tour</b> button.",
+    next: "Finish", finish: true };
+
+  // Sections: "Basics" (above), one per module that registered a tour (sdk.registerTour), then the end.
+  // Module step functions are wrapped so a broken module step cannot break the tour (invariant 6).
+  function tourSections() {
+    const ctxFor = () => ({ activityId: tour.id, go, api, navigate: go, click: clickEl });
+    const safe = (fn, fallback, label) => (...a) => {
+      try { return fn(...a, ctxFor()); } catch (e) { console.error(`[tour ${label}]`, e); return fallback; }
+    };
+    const norm = (st, label, page) => {
+      const o = { ...st, sec: label };
+      if (typeof st.target === "string") { const sel = st.target; o.target = () => document.querySelector(sel); }
+      if (st.page === undefined && page) o.page = page;
+      if (!o.page) delete o.page;
+      for (const [k, d] of [["target", null], ["done", false], ["enter", undefined]]) if (typeof o[k] === "function") o[k] = safe(o[k], d, label);
+      if (typeof o.auto === "function") { const f = o.auto; o.auto = () => f(ctxFor()); }
+      if (typeof o.body === "function") o.body = safe(o.body, "", label);
+      return o;
+    };
+    const secs = [{ id: "core", title: "Basics", icon: "🎓", steps: CORE_STEPS.map((s) => norm(s, "Basics")) }];
+    for (const t of modTours) {
+      const label = t.title;
+      secs.push({ id: t.module, title: label, icon: t.icon, steps: t.steps.map((s, k) => ({ ...norm(s, label, t.page), first: k === 0 })) });
+    }
+    secs.push({ id: "end", title: "Finish", steps: [norm(END_STEP, "Finish")], hidden: true });
+    let n = 0;
+    for (const s of secs) { s.start = n; n += s.steps.length; }
+    return secs;
+  }
+  const tourSec = () => tour.secs.find((s) => tour.i >= s.start && tour.i < s.start + s.steps.length) || tour.secs[0];
 
   function tourSave() {
-    try { if (tour.on) sessionStorage.setItem("fitpush:tour", JSON.stringify({ i: tour.i, id: tour.id })); else sessionStorage.removeItem("fitpush:tour"); } catch { /* ignore */ }
+    try {
+      if (!tour.on) { sessionStorage.removeItem("fitpush:tour"); return; }
+      const s = tourSec();
+      sessionStorage.setItem("fitpush:tour", JSON.stringify({ sec: s.id, k: tour.i - s.start, id: tour.id }));
+    } catch { /* ignore */ }
   }
 
   async function startTour(resume) {
@@ -2190,7 +2236,13 @@
     try { r = await api("/api/tutorial", { method: "POST" }); } catch (e) { toast("Could not start the tour: " + e.message); return; }
     tour.id = r.activity_id;
     if (r.created) await Promise.all([loadList(), loadTags()]);
-    Object.assign(tour, { on: true, i: resume?.id === tour.id ? resume.i : 0, seen: null, ask: false,
+    const secs = tourSections();
+    let i = 0;
+    if (resume?.id === tour.id) {
+      const s = secs.find((x) => x.id === resume.sec);
+      if (s) i = s.start + Math.max(0, Math.min(s.steps.length - 1, resume.k || 0));
+    }
+    Object.assign(tour, { on: true, i, secs, steps: secs.flatMap((s) => s.steps), entered: -1, seen: null, ask: false,
       base: { palette: PREF_DEFAULTS.map_palette, reverse: PREF_DEFAULTS.map_reverse } }); // the run opens with these
     state.mapFor = null;
     // Clear list filters that could hide the tutorial run.
@@ -2199,6 +2251,10 @@
       <div class="tour-ring" id="tour-ring" hidden></div>
       <section class="tour-card" id="tour-card" role="dialog" aria-labelledby="tour-title" aria-live="polite" tabindex="-1"></section>`);
     $("#tour-card").addEventListener("click", onTourClick);
+    $("#tour-card").addEventListener("change", (e) => { // jump to a section
+      const sel = e.target.closest("[data-tour-sec]");
+      if (sel) tourGo(tour.secs[+sel.value].start, true);
+    });
     $("#tour-card").addEventListener("keydown", (e) => {
       // Esc minimizes an enlarged map first (the app's own handler), then leaves the tour.
       if (e.key !== "Escape" || $("#map-card.expanded")) return;
@@ -2208,12 +2264,15 @@
     tour.timer = setInterval(tourTick, 250);
   }
 
-  function tourStep() { return TOUR[tour.i]; }
+  function tourStep() { return tour.steps[tour.i]; }
 
-  // Is the step's page showing? "run" = the full tutorial run, "laps" = its laps view.
+  // Is the step's page showing? "run" = the full tutorial run, "laps" = its laps view,
+  // "#/..." = that route (the query is ignored).
+  const hashPath = (h) => (h || "").split("?")[0] || "#/";
   function tourOnPage(st) {
     if (st.page === "run") return fullRun();
     if (st.page === "laps") return lapsView();
+    if (st.page?.startsWith("#/m/")) return hashPath(location.hash) === hashPath(st.page);
     return true;
   }
   const tourPageHash = (st) => (st.page === "run" ? tourHash() : st.page === "laps" ? tourHash("?laps=1") : st.page);
@@ -2232,8 +2291,12 @@
     } else {
       const body = typeof st.body === "function" ? st.body() : st.body;
       const action = !!st.done && !st.next;
-      card.innerHTML = `<div class="tour-progress" aria-hidden="true"><span style="width:${((tour.i + 1) / TOUR.length) * 100}%"></span></div>
-        <div class="tour-meta muted">${tour.i ? `Step ${tour.i} of ${TOUR.length - 1}` : "Guided tour"}${action ? ` · <span class="tour-todo">your turn</span>` : ""}</div>
+      const sec = tourSec(), pick = tour.secs.filter((s) => !s.hidden);
+      const where = tour.i === 0 ? "Guided tour" : st.finish ? "Finish" : `${sec.title} · step ${tour.i - sec.start + (sec.id === "core" ? 0 : 1)} of ${sec.steps.length - (sec.id === "core" ? 1 : 0)}`;
+      card.innerHTML = `<div class="tour-progress" aria-hidden="true"><span style="width:${((tour.i + 1) / tour.steps.length) * 100}%"></span></div>
+        ${pick.length > 1 ? `<label class="tour-sec muted">Section <select data-tour-sec aria-label="Jump to a section of the tour">${tour.secs.map((s, k) => s.hidden ? "" :
+          `<option value="${k}"${s === sec ? " selected" : ""}>${s.icon ? esc(s.icon) + " " : ""}${esc(s.title)}</option>`).join("")}</select></label>` : ""}
+        <div class="tour-meta muted">${esc(where)}${action ? ` · <span class="tour-todo">your turn</span>` : ""}</div>
         <h2 id="tour-title">${esc(st.title)}</h2><p>${body}</p>
         <p class="tour-away muted" hidden>${st.page ? `This step is on another page. <button class="btn small" data-tour="there">Take me there</button>` : "Not on this page: use <b>Back</b>, or <b>Skip step</b>."}</p>
         <div class="tour-actions">
@@ -2244,6 +2307,10 @@
         </div>`;
       const t = st.target?.();
       if (t) t.scrollIntoView({ block: "center", behavior: "auto" });
+      if (st.enter && tour.entered !== tour.i) { // once per step: set up demo data, open a view
+        tour.entered = tour.i;
+        Promise.resolve(st.enter()).catch((e) => console.error("[tour enter]", e));
+      }
     }
     card.focus({ preventScroll: true });
     const ring = $("#tour-ring");
@@ -2276,10 +2343,13 @@
     for (let k = 0; k < 32 && !cond(); k++) await new Promise((r) => setTimeout(r, 250));
   }
 
-  function tourGo(i) {
-    tour.i = Math.max(0, Math.min(TOUR.length - 1, i));
+  // `jump`: chosen from the section list. Either way, entering a module's section opens its page.
+  function tourGo(i, jump = false) {
+    tour.i = Math.max(0, Math.min(tour.steps.length - 1, i));
     tour.ask = false;
     tourShow();
+    const st = tourStep();
+    if ((st.first || (jump && st.page)) && st.page && !tourOnPage(st)) go(tourPageHash(st));
   }
 
   function tourAsk() { tour.ask = true; tourShow(); }

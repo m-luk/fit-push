@@ -27,3 +27,7 @@ activities on click and disappear once a route is drawn at least 80 px across.
 
 Reads activities, tags and GPS points through the SDK. Stores nothing: no tables,
 only an in-memory cache of thinned tracks.
+
+## Guided tour
+
+Its part of the guided tour (`sdk.registerTour`) walks through the map, filters and colouring on the tutorial run.

@@ -59,3 +59,7 @@ activity files it references; nothing is kept on disk and nothing is sent anywhe
 Stores `m_strava_import_activities` (activity id -> Strava id, type, gear name,
 description, private note, import time). Core data changes only through the SDK
 (import, rename, sport, tags), gear through the Gear module's services.
+
+## Guided tour
+
+Its part of the guided tour (`sdk.registerTour`) explains the import form; there is no demo data.

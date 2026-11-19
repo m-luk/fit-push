@@ -537,4 +537,51 @@
       el.innerHTML = `<div class="adv-line">${list.map((a) => `<a class="adv-chip" href="#/m/adventures?id=${a.id}">${(TYPES[a.type] || TYPES.traverse)[0]} ${esc(a.name)}${a.day ? ` <span class="muted">· day ${a.day} of ${a.span_days}</span>` : ""}</a>`).join("")}</div>`;
     },
   });
+
+  // Guided tour section. The tutorial run alone becomes a demo adventure ("Tutorial trip"); it is
+  // removed with the run, because an adventure left without activities is deleted (activity.deleted).
+  async function demoAdventure(t) {
+    const found = (await send("/adventures")).find((a) => a.name === "Tutorial trip" && a.activities === 1);
+    if (found) return found.id;
+    const created = await send("/adventures", "POST", { name: "Tutorial trip", type: "multiday", activity_ids: [t.activityId] });
+    t.go(`#/m/adventures?t=${Date.now()}`); // draw the list again
+    return created.id;
+  }
+  const inAdventure = () => /[?&]id=\d+/.test(location.hash);
+  sdk.registerTour({
+    module: "adventures",
+    title: "Adventures",
+    icon: "🧭",
+    steps: [
+      { title: "Trips made of activities", target: ".page-head",
+        body: "An <b>adventure</b> groups several activities (a bikepacking traverse, a ski week) into one trip with a shared map and totals. We made a demo one, <b>Tutorial trip</b>, from the tutorial run.",
+        next: "Next", enter: (t) => demoAdventure(t) },
+      { title: "Proposals", target: "#adv-sugg",
+        body: "fit-push also looks through your activities and <b>proposes</b> trips it finds. <b>Create</b> accepts one, <b>Dismiss</b> hides it, <b>▸</b> unfolds its activities and a map. <b>Detect again</b> searches once more, for example after an import.",
+        next: "Next" },
+      { title: "Detection settings", target: "#adv-settings-btn",
+        body: "Click <b>Detection settings</b>: how many empty days a trip may contain, how close tracks must start to chain into a traverse, which spots count as home (everyday training is never proposed), excluded tags and sports.",
+        done: () => document.querySelector("#adv-settings")?.hidden === false,
+        auto: () => { if (document.querySelector("#adv-settings")?.hidden !== false) document.querySelector("#adv-settings-btn")?.click(); } },
+      { title: "Build one by hand", target: "#adv-new",
+        body: "<b>New adventure</b> asks for a name and lets you tick the activities that belong to it.",
+        next: "Next" },
+      { title: "Open an adventure", target: ".adv-card",
+        body: "Click the <b>Tutorial trip</b> card.",
+        done: inAdventure,
+        async auto(t) { t.go(`#/m/adventures?id=${await demoAdventure(t)}`); } },
+      { title: "Totals and records", target: "#adv-tiles",
+        body: "Distance, time, climb, the highest point, the longest day, the biggest climb and the fastest and slowest day. <b>⚙ Customize</b> after the tiles picks them for this adventure or for every one of its type.",
+        next: "Next" },
+      { title: "The map", target: "#adv-map",
+        body: "Colour the route by activity, day or total, or by <b>Elevation</b>, <b>Speed</b> and <b>Heart rate</b>. The day buttons focus the map on one day.",
+        next: "Next" },
+      { title: "Per day", target: ".adv-perday-card",
+        body: "A row per day; click one to show it on the map.",
+        next: "Next" },
+      { title: "Change or remove it", target: "#adv-edit",
+        body: "<b>Traverse / Multi-day</b> changes the type, <b>Rename</b> and <b>Edit activities</b> change the content, and <b>Delete</b> (click twice) removes the adventure but keeps its activities.",
+        next: "Next" },
+    ],
+  });
 })();

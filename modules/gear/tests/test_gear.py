@@ -253,3 +253,13 @@ def test_year_filter(make_client):
     assert [t["id"] for t in client.get(f"{API}/gear/{shoes}/tracks", params={"year": year}).json()] == [new]
     assert [t["id"] for t in client.get(f"{API}/gear/{shoes}/tracks").json()] == [old, new]
     assert client.get(f"{API}/gear/{shoes}/detail", params={"year": "1999"}).json()["activities"] == []
+
+
+def test_tutorial_demo_item_goes_with_the_tutorial_run(make_client):
+    client = make_client(modules="gear")
+    aid = client.post("/api/tutorial").json()["activity_id"]
+    demo = _gear(client, "Tutorial shoes", "shoes", notes=f"fit-push tutorial:{aid}")
+    mine = _gear(client, "Mine", "shoes", notes="fit-push tutorial:999")
+    assert client.put(f"{API}/activity/{aid}", json={"gear_ids": [demo]}).status_code == 200
+    assert client.delete("/api/tutorial").status_code == 200
+    assert set(_items(client)) == {mine}
