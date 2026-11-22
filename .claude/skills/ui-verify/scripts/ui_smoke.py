@@ -286,7 +286,6 @@ def run_browser(base: str, out: Path, work: Path, channel: str, synthetic: bool,
             page.wait_for_function("location.hash.startsWith('#/activity/')")
             if page.locator("#search-dialog[open]").count():
                 raise AssertionError("search dialog still open after Enter")
-            opened = page.evaluate("location.hash")
             page.keyboard.press("Control+/")
             page.wait_for_selector("#search-dialog[open]")
             page.wait_for_selector("#search-results li[role=option]")
