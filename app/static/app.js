@@ -435,7 +435,7 @@
   }
 
   // ------------------------------------------------------------------ activity view
-  let map, hoverMarker, selLine, baseLine, overlayLayer, legendCtl, trackBounds;
+  let map, hoverMarker, selLine, baseLine, baseCasing, overlayLayer, legendCtl, trackBounds;
   let mapMarkers = [];
 
   const activityHash = (id, w, laps) => `#/activity/${id}` + (w ? `?start=${w.start}&end=${w.end}${laps ? "&laps=1" : ""}` : "");
@@ -584,6 +584,16 @@
     dlg.showModal();
   }
 
+  // "← Gear" style link to the page the activity was opened from (see route()).
+  function backLink() {
+    const h = state.origin || "#/";
+    const mod = h.match(/^#\/m\/([a-z0-9_-]+)/);
+    const label = mod ? ((state.modules || []).find((m) => m.id === mod[1])?.name || "Back")
+      : /^#\/segment\/\d+/.test(h) ? "Segment" : h.startsWith("#/segments") ? "Segments"
+      : h.startsWith("#/modules") ? "Modules" : "All activities";
+    return `<a href="${esc(h)}" class="back-link" id="back-link">← ${esc(label)}</a>`;
+  }
+
   async function renderActivity(id, win, opts = {}) {
     const token = newRender();
     disposeMap();
@@ -614,14 +624,15 @@
       `<button type="button" class="tile tile-edit" id="tiles-btn" title="Choose the tiles shown for ${esc(sportName(a.sport))} activities"><span aria-hidden="true">⚙</span> Customize</button>`;
 
     main.innerHTML = `
-      <div class="page-head">
-        <div style="flex:1;min-width:240px">
+      <div class="page-head act-head">
+        ${backLink()}
+        <div class="act-title" style="flex:1;min-width:240px">
           <input class="title-input" id="name-input" value="${esc(a.name)}" aria-label="Activity name" maxlength="200">
           <div class="sub">${sportIcon(a.sport)} ${esc(fmtDate(a.start_time))} · ${esc(a.source_format.toUpperCase())}${a.device ? " · " + esc(a.device) : ""}</div>
           <div class="tag-row" id="tag-row"></div>
           <div class="module-head" id="module-head"></div>
         </div>
-        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <div class="act-actions" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
           ${a.window ? "" : `<span class="export-group" aria-label="Export full activity"><span class="muted">Export</span>${exportLinks(a, null)}</span>`}
           ${a.track && !a.window ? `<button class="btn" id="seg-act-btn" title="Make the whole activity a segment and find it in all activities">Create segment</button>` : ""}
           <select id="sport-sel" aria-label="Sport">${sportSelectOptions(a.sport)}</select>
@@ -845,6 +856,8 @@
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
     }).addTo(map);
+    // Casing under the plain route keeps it visible on any tile colour (as under the overlay).
+    baseCasing = L.polyline(track, { color: css("--map-casing"), weight: 7.5, opacity: 0.9, interactive: false }).addTo(map);
     baseLine = L.polyline(track, { color: css("--accent"), weight: 4, opacity: 0.9, interactive: false }).addTo(map);
     trackBounds = baseLine.getBounds();
     map.fitBounds(trackBounds, { padding: [20, 20] });
@@ -997,11 +1010,13 @@
     const cats = def?.categories; // categorical colouring (ski legs): fixed colours, no palette
     for (const id of ["#pal-wrap", "#pal-rev"]) { const el = $(id); if (el) el.hidden = !def || !!cats; }
     if (!def) {
+      baseCasing.setStyle({ opacity: 0.9 });
       baseLine.setStyle({ opacity: 0.9 });
       legend.hidden = true;
       raiseMapMarks();
       return;
     }
+    baseCasing.setStyle({ opacity: 0 });
     baseLine.setStyle({ opacity: 0 });
     const steps = cats ? cats.map((c) => c.color) : paletteSteps(def.diverging);
     const vals = def.values.filter((v) => v != null).sort((x, y) => x - y);
@@ -2433,7 +2448,13 @@
   }
 
   // ------------------------------------------------------------------ router
+  let lastHash = ""; // hash of the page shown before the current one
   function route() {
+    const prev = lastHash;
+    lastHash = location.hash;
+    route0(prev);
+  }
+  function route0(lastHash) {
     document.body.classList.remove("map-open");
     const mod = location.hash.match(/^#\/m\/([a-z0-9_-]+)(?:\?(.*))?$/);
     if (mod) { setTab(`page:${mod[1]}`); renderModulePage(mod[1], mod[2]); return; }
@@ -2449,6 +2470,8 @@
     state.currentSegment = null;
     const m = location.hash.match(/^#\/activity\/(\d+)(?:\?(.*))?$/);
     if (!m) { renderDashboard(); return; }
+    // Remember the page the activity was opened from (trim/lap changes keep it).
+    if (!state.origin || (lastHash && lastHash !== location.hash && !lastHash.startsWith("#/activity/"))) state.origin = lastHash || "#/";
     const q = new URLSearchParams(m[2] || "");
     const start = Number(q.get("start")), end = Number(q.get("end"));
     const win = q.has("start") && q.has("end") && Number.isInteger(start) && Number.isInteger(end) && end > start

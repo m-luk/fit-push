@@ -125,6 +125,8 @@
         let bounds = null, dist = 0;
         for (const a of ordered) {
           const color = st.color === "date" ? dateColor(a) : sportColor(a.sport);
+          // Thin casing so every colour (pale date steps, sport colours) stands out from the tiles.
+          L.polyline(a.track, { color: sdk.css("--map-casing"), weight: 5, opacity: 0.6, interactive: false }).addTo(layer);
           const line = L.polyline(a.track, { color, weight: 2.5, opacity: 0.8 })
             .bindTooltip(`${sdk.sports.icon(a.sport)} ${esc(a.name)}<br><span class="muted">${esc(sdk.fmt.day(a.start_time))} · ${sdk.fmt.dist(a.distance_m || 0)} ${sdk.fmt.units().distL}</span>`, { sticky: true })
             .on("mouseover", (e) => e.target.setStyle({ weight: 5, opacity: 1 }).bringToFront())

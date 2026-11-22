@@ -28,6 +28,10 @@ How to update it: see "Changelog" in `AGENTS.md`.
 
 ### Changed
 
+- The activity page always shows a "← back" link above the title to the page you opened it
+  from (all activities, a segment, **Gear**, **Adventures**, …).
+- Routes drawn without a colour overlay (the activity map and the **All activities map**) now
+  have a thin outline, so any track colour stands out from the map tiles.
 - fit-push is now licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-only)
   instead of MIT. Releases up to 0.5.0 stay available under MIT.
 
